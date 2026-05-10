@@ -1,0 +1,256 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Gurmat Icon — Rate</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Noto+Serif:wght@400;700&family=DM+Sans:wght@400;500;600&display=swap');
+*{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --gold:#C9902A;--navy:#0E1B2E;--cream:#FDF8F0;--border:#D4C49A;
+  --text:#1A1208;--muted:#6B5C3E;--red:#A32D2D;--green:#3B6D11;
+}
+body{font-family:'DM Sans',sans-serif;background:var(--cream);color:var(--text);min-height:100vh;display:flex;flex-direction:column}
+.header{background:var(--navy);padding:16px 20px;text-align:center;border-bottom:2px solid var(--gold)}
+.header-title{font-family:'Noto Serif',serif;color:var(--gold);font-size:22px;font-weight:700}
+.header-sub{color:#8AA0C0;font-size:13px;margin-top:3px}
+.main{flex:1;padding:24px 20px;max-width:440px;margin:0 auto;width:100%}
+
+.card{background:white;border:1px solid var(--border);border-radius:14px;padding:22px;margin-bottom:16px}
+label{font-size:12px;font-weight:600;color:var(--navy);display:block;margin-bottom:8px;text-transform:uppercase;letter-spacing:0.5px}
+.code-inp{width:100%;padding:14px;border:1.5px solid var(--border);border-radius:10px;font-size:28px;letter-spacing:10px;text-align:center;font-weight:700;font-family:'DM Sans',sans-serif;color:var(--navy);background:var(--cream)}
+.code-inp:focus{outline:3px solid var(--gold);border-color:transparent;background:white}
+
+/* CONTESTANT DISPLAY */
+.contestant-card{background:var(--navy);border-radius:14px;padding:24px;text-align:center;margin-bottom:16px}
+.c-now-label{font-size:11px;color:#8AA0C0;text-transform:uppercase;letter-spacing:1px;margin-bottom:8px}
+.c-now-name{font-family:'Noto Serif',serif;color:var(--gold);font-size:28px;font-weight:700;margin-bottom:4px}
+.c-now-num{font-size:14px;color:#8AA0C0}
+
+/* STAR RATING */
+.rating-card{background:white;border:1px solid var(--border);border-radius:14px;padding:28px;text-align:center;margin-bottom:16px}
+.rating-prompt{font-size:15px;font-weight:600;color:var(--navy);margin-bottom:6px}
+.rating-sub{font-size:13px;color:var(--muted);margin-bottom:24px}
+.stars-row{display:flex;justify-content:center;gap:12px;margin-bottom:8px}
+.star-btn{font-size:44px;background:none;border:none;cursor:pointer;padding:4px;transition:transform 0.1s;line-height:1;color:#D4C49A;-webkit-tap-highlight-color:transparent}
+.star-btn:active{transform:scale(0.85)}
+.star-btn.lit{color:var(--gold)}
+.rating-label{font-size:13px;color:var(--muted);min-height:20px;margin-top:4px}
+
+/* STATES */
+.state-card{text-align:center;padding:40px 20px;background:white;border:1px solid var(--border);border-radius:14px}
+.state-icon{width:60px;height:60px;border-radius:50%;display:flex;align-items:center;justify-content:center;margin:0 auto 16px;font-size:26px}
+.icon-wait{background:#E6F1FB}
+.icon-done{background:#EAF3DE}
+.icon-end{background:#FAEEDA}
+.state-title{font-size:22px;font-weight:700;font-family:'Noto Serif',serif;margin-bottom:8px}
+.state-title.green{color:var(--green)}
+.state-title.navy{color:var(--navy)}
+.state-title.gold{color:var(--gold)}
+.state-sub{font-size:14px;color:var(--muted);line-height:1.6}
+
+.msg{padding:10px 14px;border-radius:8px;font-size:13px;margin-bottom:10px}
+.msg-err{background:#FCEBEB;color:var(--red);border:1px solid #F7C1C1}
+
+.loader{text-align:center;padding:60px 20px;color:var(--muted);font-size:14px}
+.spinner{width:32px;height:32px;border:3px solid var(--border);border-top-color:var(--gold);border-radius:50%;animation:spin 0.8s linear infinite;margin:0 auto 12px}
+@keyframes spin{to{transform:rotate(360deg)}}
+
+.timer-pill{display:inline-block;padding:6px 16px;background:#FAEEDA;border-radius:100px;font-size:13px;font-weight:600;color:#854F0B;margin-bottom:16px}
+.timer-pill.urgent{background:#FCEBEB;color:var(--red)}
+
+.footer{text-align:center;padding:16px;color:var(--muted);font-size:12px;border-top:1px solid var(--border)}
+
+.rated-pill{display:inline-block;padding:5px 14px;background:#EAF3DE;border-radius:100px;font-size:13px;font-weight:600;color:var(--green);margin-top:10px}
+</style>
+</head>
+<body>
+<div class="header">
+  <div class="header-title">Gurmat Icon 2026</div>
+  <div class="header-sub">Round 1 — Audience Rating</div>
+</div>
+
+<div class="main" id="main">
+  <div class="loader"><div class="spinner"></div>Connecting...</div>
+</div>
+
+<div class="footer">Waheguru Ji Ka Khalsa, Waheguru Ji Ki Fateh</div>
+
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
+import { getFirestore, doc, onSnapshot, runTransaction } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
+
+const firebaseConfig = {
+  apiKey: "AIzaSyDoywFWUq06zcRAfYA5isSOtLyQgWKn09c",
+  authDomain: "gurmat-icon.firebaseapp.com",
+  projectId: "gurmat-icon",
+  storageBucket: "gurmat-icon.firebasestorage.app",
+  messagingSenderId: "488239004116",
+  appId: "1:488239004116:web:9a7a914c2e76a5103bfe41"
+};
+
+const app = initializeApp(firebaseConfig);
+const db = getFirestore(app);
+const STATE_DOC = doc(db, "gurmaticon", "state");
+
+// Rated IDs stored per device — allows one rating per contestant
+const RATED_KEY = 'gurmat_icon_rated_ids_2026';
+function getRated(){ try{ return JSON.parse(localStorage.getItem(RATED_KEY))||[]; } catch{ return []; } }
+function markRated(id){ const r=getRated(); if(!r.includes(id)){ r.push(id); localStorage.setItem(RATED_KEY,JSON.stringify(r)); } }
+function hasRated(id){ return getRated().includes(id); }
+
+let S = null;
+let codeEntered = '';
+let voterTimerInterval = null;
+let lastBodyKey = ''; // tracks what's currently rendered below the input
+
+const LABELS = ['','Poor','Fair','Good','Great','Excellent'];
+
+onSnapshot(STATE_DOC, (snap)=>{
+  if(snap.exists()){ S=snap.data(); render(); }
+});
+
+function render(){
+  const main = document.getElementById('main');
+  if(!S){ main.innerHTML='<div class="loader"><div class="spinner"></div>Connecting...</div>'; return; }
+
+  if(S.revealed){
+    main.innerHTML=`<div class="state-card"><div class="state-icon icon-end">🏆</div><div class="state-title gold">Round 1 Complete</div><div class="state-sub">All performances have been rated.<br>Check the main screen for the Top 10 results!</div></div>`;
+    return;
+  }
+
+  // Ensure the persistent code input exists — only inject once, never re-create it
+  if(!document.getElementById('code-card')){
+    main.innerHTML=`
+      <div class="card" id="code-card">
+        <label>Session Code</label>
+        <input class="code-inp" type="text" maxlength="4" placeholder="XXXX" autocomplete="off"
+          id="code-inp" style="text-transform:uppercase" />
+        <div id="code-msg" style="margin-top:8px"></div>
+      </div>
+      <div id="body-content"></div>`;
+
+    // Attach listener once — never re-attached so focus is never lost
+    document.getElementById('code-inp').addEventListener('input', function(){
+      codeEntered = this.value.toUpperCase();
+      this.value = codeEntered;
+      renderBody();
+    });
+  }
+
+  renderBody();
+}
+
+function renderBody(){
+  const body = document.getElementById('body-content');
+  const codeMsg = document.getElementById('code-msg');
+  if(!body || !S) return;
+
+  if(!S.votingOpen || !S.activeId){
+    codeMsg.innerHTML='';
+    body.innerHTML=`<div class="state-card"><div class="state-icon icon-wait">⏳</div><div class="state-title navy">Voting not open yet</div><div class="state-sub">The host will open rating after each performance.<br>Have your session code ready.</div></div>`;
+    return;
+  }
+
+  const active = S.contestants.find(c=>c.id===S.activeId);
+  if(!active){ body.innerHTML=''; return; }
+
+  const codeOk = codeEntered === S.sessionCode;
+  const alreadyRated = hasRated(active.id);
+  const rem = S.timerEnd?Math.max(0,Math.ceil((S.timerEnd-Date.now())/1000)):0;
+
+  if(!codeOk){
+    codeMsg.innerHTML = codeEntered.length===4
+      ? `<div class="msg msg-err">Incorrect code. Please check with the host.</div>`
+      : '';
+    body.innerHTML=`<div class="state-card"><div class="state-icon icon-wait">🔒</div><div class="state-title navy">Enter the code</div><div class="state-sub">Ask the host for today's session code to unlock rating.</div></div>`;
+    return;
+  }
+
+  codeMsg.innerHTML='';
+
+  if(alreadyRated){
+    body.innerHTML=`
+      <div class="contestant-card">
+        <div class="c-now-label">Now performing</div>
+        <div class="c-now-name">${active.name}</div>
+        <div class="c-now-num">Contestant #${active.num}</div>
+      </div>
+      <div class="state-card">
+        <div class="state-icon icon-done">★</div>
+        <div class="state-title green">Rated!</div>
+        <div class="state-sub">Your rating for ${active.name} has been recorded.<br>Wait for the next contestant.</div>
+      </div>`;
+    return;
+  }
+
+  // Only re-render the rating UI if the active contestant changed
+  const bodyKey = active.id;
+  if(lastBodyKey !== bodyKey){
+    lastBodyKey = bodyKey;
+    body.innerHTML=`
+      <div class="contestant-card">
+        <div class="c-now-label">Now performing</div>
+        <div class="c-now-name">${active.name}</div>
+        <div class="c-now-num">Contestant #${active.num}</div>
+      </div>
+      <div style="text-align:center">
+        <div class="timer-pill" id="timer-pill">${rem}s remaining</div>
+      </div>
+      <div class="rating-card">
+        <div class="rating-prompt">How did they perform?</div>
+        <div class="rating-sub">Tap a star to lock in your rating — one tap, no changes</div>
+        <div class="stars-row" id="stars-row">
+          ${[1,2,3,4,5].map(n=>`<button class="star-btn" onclick="window._castRating(${n},'${active.id}')" aria-label="${n} star">★</button>`).join('')}
+        </div>
+        <div class="rating-label" id="rating-label">Tap a star to rate</div>
+      </div>
+      <div id="voter-msg"></div>`;
+    startVoterTimer();
+  }
+}
+
+function startVoterTimer(){
+  clearInterval(voterTimerInterval);
+  voterTimerInterval = setInterval(()=>{
+    if(!S||!S.votingOpen||!S.timerEnd){ clearInterval(voterTimerInterval); return; }
+    const rem=Math.max(0,Math.ceil((S.timerEnd-Date.now())/1000));
+    const el=document.getElementById('timer-pill');
+    if(el){ el.textContent=rem+'s remaining'; el.className='timer-pill'+(rem<=10?' urgent':''); }
+    if(rem<=0) clearInterval(voterTimerInterval);
+  },500);
+}
+
+// Hover preview on stars (desktop)
+window._hoverStar = (n)=>{
+  document.querySelectorAll('.star-btn').forEach((b,i)=>{ b.classList.toggle('lit',i<n); });
+  const lbl=document.getElementById('rating-label');
+  if(lbl) lbl.textContent=LABELS[n]||'';
+};
+
+window._castRating = async (rating, contestantId)=>{
+  if(hasRated(contestantId)) return;
+  if(!S||!S.votingOpen) return;
+  if(codeEntered!==S.sessionCode) return;
+  try{
+    await runTransaction(db, async (tx)=>{
+      const snap=await tx.get(STATE_DOC);
+      const s=snap.data();
+      if(!s.votingOpen) throw new Error('Voting closed');
+      const c=s.contestants.find(x=>x.id===contestantId);
+      if(!c) throw new Error('Not found');
+      c.totalScore+=rating;
+      c.ratingCount+=1;
+      tx.set(STATE_DOC,s);
+    });
+    markRated(contestantId);
+    render();
+  } catch(e){
+    const msg=document.getElementById('voter-msg');
+    if(msg) msg.innerHTML=`<div class="msg msg-err">Could not submit. Please try again.</div>`;
+  }
+};
+</script>
+</body>
+</html>
